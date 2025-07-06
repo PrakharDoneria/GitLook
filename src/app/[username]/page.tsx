@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import type { AnalyzeGithubProfileOutput } from '@/ai/flows/analyze-github-profile';
 import { Report } from '@/components/report';
 import { ReportSkeleton } from '@/components/report-skeleton';
@@ -9,8 +10,9 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
-export default function UserPage({ params }: { params: { username: string } }) {
-  const { username } = params;
+export default function UserPage() {
+  const params = useParams();
+  const username = typeof params.username === 'string' ? params.username : '';
   const [analysis, setAnalysis] = useState<AnalyzeGithubProfileOutput | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,8 +20,7 @@ export default function UserPage({ params }: { params: { username: string } }) {
   useEffect(() => {
     const runAnalysis = async () => {
       if (!username) {
-        setError('No username provided.');
-        setIsLoading(false);
+        // Wait for username to be populated by the useParams hook.
         return;
       }
       setIsLoading(true);
@@ -64,12 +65,12 @@ export default function UserPage({ params }: { params: { username: string } }) {
             </h1>
           </div>
           <p className="max-w-2xl text-md text-muted-foreground">
-            AI-Powered Analysis for @{username}
+            {username ? `AI-Powered Analysis for @${username}` : 'Analyzing profile...'}
           </p>
         </header>
 
         <div className="mt-8">
-          {isLoading && <ReportSkeleton />}
+          {(isLoading || !username) && <ReportSkeleton />}
           {error && (
             <div className="flex justify-center items-center h-40 rounded-lg border border-destructive/50 bg-destructive/10 text-destructive-foreground p-4">
               <p className="text-center font-medium text-red-600">{error}</p>
