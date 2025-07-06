@@ -59,11 +59,6 @@ export function Report({ analysis }: ReportProps) {
     toast({ title: "Starting Download", description: "Your report images will be downloaded one by one."});
 
     try {
-        // Find an element with the primary color to get its computed value
-        const tempPrimaryElement = document.querySelector('.text-primary');
-        const primaryColor = tempPrimaryElement ? getComputedStyle(tempPrimaryElement).color : 'rgb(46, 49, 146)'; // Fallback to dark blue
-        const watermarkColor = primaryColor.replace('rgb', 'rgba').replace(')', ', 0.5)');
-
         for (const section of sections) {
             if (section.ref.current) {
                 const elementToCapture = section.ref.current;
@@ -78,15 +73,16 @@ export function Report({ analysis }: ReportProps) {
                 if (withWatermark) {
                     const ctx = canvas.getContext('2d');
                     if (ctx) {
-                        ctx.fillStyle = watermarkColor;
+                        // Use a reliable color that works on both light/dark backgrounds
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
                         ctx.textAlign = 'right';
                         ctx.textBaseline = 'bottom';
                         
-                        ctx.font = 'bold 22px Inter, sans-serif';
-                        ctx.fillText('Analyzed by GitLook', canvas.width - 20, canvas.height - 45);
+                        ctx.font = 'bold 20px Inter, sans-serif';
+                        ctx.fillText('make your free github report on GitLook', canvas.width - 20, canvas.height - 45);
                         
                         ctx.font = '16px Inter, sans-serif';
-                        ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width - 20, canvas.height - 20);
+                        ctx.fillText('by ProTec Games', canvas.width - 20, canvas.height - 20);
                     }
                 }
 

@@ -46,12 +46,6 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
             const element = reportCardRef.current;
             const backgroundColor = window.getComputedStyle(element).backgroundColor;
 
-            // Find an element with the primary color to get its computed value
-            const tempPrimaryElement = document.querySelector('.text-primary');
-            const primaryColor = tempPrimaryElement ? getComputedStyle(tempPrimaryElement).color : 'rgb(46, 49, 146)'; // Fallback to dark blue
-            const watermarkColor = primaryColor.replace('rgb', 'rgba').replace(')', ', 0.5)');
-
-
             const canvas = await html2canvas(element, {
                 backgroundColor: backgroundColor,
                 scale: 2,
@@ -61,15 +55,16 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
             if (withWatermark) {
                 const ctx = canvas.getContext('2d');
                 if (ctx) {
-                    ctx.fillStyle = watermarkColor;
+                    // Use a reliable color that works on both light/dark backgrounds
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
                     ctx.textAlign = 'right';
                     ctx.textBaseline = 'bottom';
                     
-                    ctx.font = 'bold 22px Inter, sans-serif';
-                    ctx.fillText('Analyzed by GitLook', canvas.width - 20, canvas.height - 45);
+                    ctx.font = 'bold 20px Inter, sans-serif';
+                    ctx.fillText('make your free github report on GitLook', canvas.width - 20, canvas.height - 45);
                     
                     ctx.font = '16px Inter, sans-serif';
-                    ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width - 20, canvas.height - 20);
+                    ctx.fillText('by ProTec Games', canvas.width - 20, canvas.height - 20);
                 }
             }
 
