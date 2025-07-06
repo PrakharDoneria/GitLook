@@ -34,7 +34,7 @@ const PromptOutputSchema = z.object({
   suggestions: z.array(z.string()).describe('Suggestions for improvement.'),
 });
 
-export const AnalyzeGithubProfileOutputSchema = PromptOutputSchema.extend({
+const AnalyzeGithubProfileOutputSchema = PromptOutputSchema.extend({
   username: z.string().describe("The GitHub username."),
   name: z.string().nullable().describe("The user's display name."),
   avatarUrl: z.string().url().describe("The URL of the user's avatar."),
