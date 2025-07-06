@@ -10,13 +10,14 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
 export default function UserPage({ params }: { params: { username: string } }) {
+  const { username } = params;
   const [analysis, setAnalysis] = useState<AnalyzeGithubProfileOutput | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const runAnalysis = async () => {
-      if (!params.username) {
+      if (!username) {
         setError('No username provided.');
         setIsLoading(false);
         return;
@@ -26,7 +27,7 @@ export default function UserPage({ params }: { params: { username: string } }) {
       setAnalysis(null);
       
       try {
-        const result = await analyzeGithubProfileAction({ githubProfileUrl: `https://github.com/${params.username}`});
+        const result = await analyzeGithubProfileAction({ githubProfileUrl: `https://github.com/${username}`});
         if (result) {
           setAnalysis(result);
         } else {
@@ -43,7 +44,7 @@ export default function UserPage({ params }: { params: { username: string } }) {
       }
     };
     runAnalysis();
-  }, [params.username]);
+  }, [username]);
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center bg-background p-4 md:p-8">
@@ -63,7 +64,7 @@ export default function UserPage({ params }: { params: { username: string } }) {
             </h1>
           </div>
           <p className="max-w-2xl text-md text-muted-foreground">
-            AI-Powered Analysis for @{params.username}
+            AI-Powered Analysis for @{username}
           </p>
         </header>
 
