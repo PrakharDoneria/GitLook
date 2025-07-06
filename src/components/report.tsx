@@ -101,7 +101,7 @@ export function Report({ analysis }: ReportProps) {
                         startAngle={90} 
                         endAngle={-270}
                     >
-                        <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+                        <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
                         <RadialBar background={{ fill: 'hsl(var(--muted))' }} dataKey="value" cornerRadius={10} />
                         <text
                             x="50%"
