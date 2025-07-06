@@ -10,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { getGithubProfile } from '@/services/github';
 
 const AnalyzeGithubProfileInputSchema = z.object({
   githubProfileUrl: z
@@ -42,17 +43,29 @@ export async function analyzeGithubProfile(
   return analyzeGithubProfileFlow(input);
 }
 
+const PromptInputSchema = z.object({
+  githubProfileUrl: z.string().url(),
+  profileData: z.string().describe("JSON data fetched from the GitHub API for the user's profile."),
+});
+
 const prompt = ai.definePrompt({
   name: 'analyzeGithubProfilePrompt',
-  input: {schema: AnalyzeGithubProfileInputSchema},
+  input: {schema: PromptInputSchema},
   output: {schema: AnalyzeGithubProfileOutputSchema},
-  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile URL and provide a rating (0-100), a detailed report, and suggestions for improvement. Be frank and direct in your feedback.
+  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile based on the provided data and URL. Provide a rating (0-100), a detailed report, and suggestions for improvement. Be frank and direct in your feedback.
 
 GitHub Profile URL: {{{githubProfileUrl}}}
 
+GitHub Profile Data (JSON):
+\`\`\`json
+{{{profileData}}}
+\`\`\`
+
+Analyze the profile considering factors like the bio, name, location, public repositories count, followers, and following count. Use the provided JSON data as the primary source of truth. Your analysis should be comprehensive and provide actionable feedback.
+
 Rating (0-100):
 Detailed Report:
-Suggestions:`, // Ensure output matches the schema
+Suggestions:`,
 });
 
 const analyzeGithubProfileFlow = ai.defineFlow(
@@ -61,8 +74,29 @@ const analyzeGithubProfileFlow = ai.defineFlow(
     inputSchema: AnalyzeGithubProfileInputSchema,
     outputSchema: AnalyzeGithubProfileOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input) => {
+    let username: string;
+    try {
+      const url = new URL(input.githubProfileUrl);
+      if (url.hostname !== 'github.com') {
+        throw new Error();
+      }
+      const pathParts = url.pathname.split('/').filter(p => p.length > 0);
+      if (pathParts.length < 1) {
+        throw new Error();
+      }
+      username = pathParts[0];
+    } catch(e) {
+      throw new Error('Invalid GitHub profile URL. Please provide a URL like https://github.com/username.');
+    }
+
+    const profileData = await getGithubProfile(username);
+    
+    const {output} = await prompt({
+        githubProfileUrl: input.githubProfileUrl,
+        profileData: JSON.stringify(profileData, null, 2),
+    });
+
     return output!;
   }
 );

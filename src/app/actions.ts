@@ -19,9 +19,13 @@ export async function analyzeGithubProfileAction(input: AnalyzeGithubProfileInpu
     return output;
   } catch (error) {
     console.error('Error analyzing GitHub profile:', error);
-    if (error instanceof Error && error.message.includes('deadline')) {
-        throw new Error('The analysis took too long to complete. Please try again.');
+    if (error instanceof Error) {
+        if (error.message.includes('deadline')) {
+            throw new Error('The analysis took too long to complete. Please try again.');
+        }
+        // Rethrow the specific error from the flow/service.
+        throw error;
     }
-    throw new Error('Failed to analyze the GitHub profile. The AI model might be unavailable.');
+    throw new Error('Failed to analyze the GitHub profile due to an unknown error.');
   }
 }
