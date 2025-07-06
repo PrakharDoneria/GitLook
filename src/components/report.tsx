@@ -4,10 +4,13 @@ import { useRef, useState, useEffect } from 'react';
 import type { AnalyzeGithubProfileOutput } from '@/ai/flows/analyze-github-profile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart, FileText, Lightbulb, Linkedin, Download, Star, CheckCircle2 } from 'lucide-react';
+import { BarChart, FileText, Lightbulb, Linkedin, Download, Star, CheckCircle2, User as UserIcon, Link as LinkIcon } from 'lucide-react';
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, RadialBarChart, RadialBar, PolarAngleAxis } from 'recharts';
 import html2canvas from 'html2canvas';
 import { motion } from 'framer-motion';
+import ReactMarkdown from 'react-markdown';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 type ReportProps = {
   analysis: AnalyzeGithubProfileOutput;
@@ -15,7 +18,7 @@ type ReportProps = {
 
 export function Report({ analysis }: ReportProps) {
   const reportRef = useRef<HTMLDivElement>(null);
-  const ratingData = [{ name: 'Rating', value: analysis.rating, fill: 'hsl(var(--primary))' }];
+  const ratingData = [{ name: 'Rating', value: analysis.rating, fill: 'hsl(var(--chart-1))' }];
   
   const [chartData, setChartData] = useState<any[]>([]);
 
@@ -36,12 +39,12 @@ export function Report({ analysis }: ReportProps) {
       if (watermark) watermark.style.display = 'block';
 
       html2canvas(reportRef.current, {
-        backgroundColor: '#F0F2F5',
+        backgroundColor: 'hsl(var(--background))',
         scale: 2,
         useCORS: true,
       }).then((canvas) => {
         const link = document.createElement('a');
-        link.download = 'gitlook-report.png';
+        link.download = `gitlook-report-${analysis.username}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         if (watermark) watermark.style.display = 'none';
@@ -50,9 +53,10 @@ export function Report({ analysis }: ReportProps) {
   };
 
   const handleShare = () => {
-    const text = `I just analyzed my GitHub profile with GitLook and got a score of ${analysis.rating}/100! Check out this cool tool to get your own AI-powered profile review. #GitLook #GitHub #Developer #ProfileReview`;
-    const url = 'https://github.com/firebase/genkit-nextjs-shadcn-starter'; // Replace with actual app URL
-    const shareUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(url)}&title=${encodeURIComponent('My GitLook Profile Analysis')}&summary=${encodeURIComponent(text)}`;
+    const displayName = analysis.name || analysis.username;
+    const text = `I just analyzed ${displayName}'s GitHub profile with GitLook and got a score of ${analysis.rating}/100! GitLook provides AI-powered profile reviews to help developers shine. You can download my full report, or get your own analysis. #GitLook #GitHub #Developer #ProfileReview #OpenSource`;
+    const appUrl = `https://gitlook.dev`; // Replace with actual app URL
+    const shareUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(appUrl)}&title=${encodeURIComponent(`My GitLook Analysis for ${displayName}`)}&summary=${encodeURIComponent(text)}`;
     window.open(shareUrl, '_blank');
   };
   
@@ -70,15 +74,22 @@ export function Report({ analysis }: ReportProps) {
 
   return (
     <>
-      <div ref={reportRef} className="bg-background rounded-lg shadow-inner p-4 sm:p-6 border">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div ref={reportRef} className="bg-card rounded-lg shadow-lg p-4 sm:p-6 border border-border/50">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           <motion.div custom={0} initial="hidden" animate="visible" variants={cardVariants}>
-            <Card className="h-full col-span-1 flex flex-col justify-center items-center text-center">
-              <CardHeader>
-                <CardTitle className="text-muted-foreground flex items-center gap-2">
-                  <Star className="w-5 h-5" />
-                  Overall Rating
-                </CardTitle>
+            <Card className="h-full col-span-1 flex flex-col justify-between text-center bg-secondary/50">
+              <CardHeader className="flex-col items-center">
+                  <Avatar className="w-24 h-24 mb-4 border-4 border-primary/50">
+                    <AvatarImage src={analysis.avatarUrl} alt={analysis.username} />
+                    <AvatarFallback>{analysis.username.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <CardTitle className="text-2xl">{analysis.name || analysis.username}</CardTitle>
+                  <CardDescription className="flex items-center gap-2 text-foreground/80">
+                    <UserIcon className="w-4 h-4" /> @{analysis.username}
+                  </CardDescription>
+                  <a href={`https://github.com/${analysis.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary hover:underline">
+                      <LinkIcon className="w-4 h-4"/> View on GitHub
+                  </a>
               </CardHeader>
               <CardContent className="p-0 w-full h-48">
                 <ResponsiveContainer width="100%" height="100%">
@@ -90,7 +101,7 @@ export function Report({ analysis }: ReportProps) {
                         endAngle={-270}
                     >
                         <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-                        <RadialBar background={{ fill: 'hsl(var(--secondary))' }} dataKey="value" cornerRadius={10} />
+                        <RadialBar background={{ fill: 'hsl(var(--muted))' }} dataKey="value" cornerRadius={10} />
                         <text
                             x="50%"
                             y="50%"
@@ -114,7 +125,7 @@ export function Report({ analysis }: ReportProps) {
               </CardContent>
             </Card>
           </motion.div>
-          <motion.div custom={1} initial="hidden" animate="visible" variants={cardVariants} className="md:col-span-2">
+          <motion.div custom={1} initial="hidden" animate="visible" variants={cardVariants} className="lg:col-span-2">
             <Card className="h-full">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -123,13 +134,13 @@ export function Report({ analysis }: ReportProps) {
                 </CardTitle>
                 <CardDescription>A visual breakdown of key profile areas.</CardDescription>
               </CardHeader>
-              <CardContent className="h-48">
+              <CardContent className="h-[26rem]">
                  <ResponsiveContainer width="100%" height="100%">
                   <RechartsBarChart data={chartData} layout="vertical" margin={{ top: 0, right: 20, left: 10, bottom: 0 }}>
                     <XAxis type="number" hide domain={[0,100]}/>
                     <YAxis dataKey="name" type="category" width={100} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 14 }} />
-                    <Tooltip cursor={{ fill: 'hsl(var(--secondary))' }} contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                    <Bar dataKey="score" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={20} />
+                    <Tooltip cursor={{ fill: 'hsl(var(--secondary))' }} contentStyle={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                    <Bar dataKey="score" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} barSize={20} />
                   </RechartsBarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -147,8 +158,10 @@ export function Report({ analysis }: ReportProps) {
                   </CardTitle>
                   <CardDescription>A frank and direct assessment of your profile.</CardDescription>
                 </CardHeader>
-                <CardContent className="prose prose-sm max-w-none text-foreground dark:prose-invert whitespace-pre-wrap font-body">
-                  {analysis.detailedReport}
+                <CardContent>
+                  <ReactMarkdown className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-headings:text-primary prose-a:text-primary prose-strong:text-foreground">
+                    {analysis.detailedReport}
+                  </ReactMarkdown>
                 </CardContent>
               </Card>
             </motion.div>

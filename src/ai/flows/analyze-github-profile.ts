@@ -22,17 +22,24 @@ export type AnalyzeGithubProfileInput = z.infer<
   typeof AnalyzeGithubProfileInputSchema
 >;
 
-const AnalyzeGithubProfileOutputSchema = z.object({
-  rating: z
+const PromptOutputSchema = z.object({
+    rating: z
     .number()
     .min(0)
     .max(100)
     .describe('The overall rating of the GitHub profile (0-100).'),
   detailedReport: z
     .string()
-    .describe('A detailed report of the profile analysis.'),
+    .describe('A detailed report of the profile analysis, formatted as Markdown.'),
   suggestions: z.array(z.string()).describe('Suggestions for improvement.'),
 });
+
+export const AnalyzeGithubProfileOutputSchema = PromptOutputSchema.extend({
+  username: z.string().describe("The GitHub username."),
+  name: z.string().nullable().describe("The user's display name."),
+  avatarUrl: z.string().url().describe("The URL of the user's avatar."),
+});
+
 export type AnalyzeGithubProfileOutput = z.infer<
   typeof AnalyzeGithubProfileOutputSchema
 >;
@@ -51,8 +58,8 @@ const PromptInputSchema = z.object({
 const prompt = ai.definePrompt({
   name: 'analyzeGithubProfilePrompt',
   input: {schema: PromptInputSchema},
-  output: {schema: AnalyzeGithubProfileOutputSchema},
-  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile based on the provided data and URL. Provide a rating (0-100), a detailed report, and suggestions for improvement. Be frank and direct in your feedback.
+  output: {schema: PromptOutputSchema},
+  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile based on the provided data and URL. Provide a rating (0-100), a detailed report, and suggestions for improvement. Be frank and direct in your feedback. Format the detailed report using Markdown.
 
 GitHub Profile URL: {{{githubProfileUrl}}}
 
@@ -97,6 +104,15 @@ const analyzeGithubProfileFlow = ai.defineFlow(
         profileData: JSON.stringify(profileData, null, 2),
     });
 
-    return output!;
+    if (!output) {
+      throw new Error('The analysis returned no output.');
+    }
+
+    return {
+      ...output,
+      username: profileData.login,
+      name: profileData.name,
+      avatarUrl: profileData.avatar_url,
+    };
   }
 );

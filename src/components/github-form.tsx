@@ -13,8 +13,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Sparkles, LoaderCircle } from 'lucide-react';
-import type { AnalyzeGithubProfileOutput } from '@/ai/flows/analyze-github-profile';
-import { analyzeGithubProfileAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 
 const FormSchema = z.object({
@@ -22,13 +20,13 @@ const FormSchema = z.object({
 });
 
 type GithubFormProps = {
-  onAnalysisComplete: (data: AnalyzeGithubProfileOutput) => void;
+  onSubmit: (username: string) => void;
   onLoading: (loading: boolean) => void;
   onError: (error: string) => void;
   isLoading: boolean;
 };
 
-export function GithubForm({ onAnalysisComplete, onLoading, onError, isLoading }: GithubFormProps) {
+export function GithubForm({ onSubmit, onLoading, onError, isLoading }: GithubFormProps) {
   const { toast } = useToast();
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -37,20 +35,31 @@ export function GithubForm({ onAnalysisComplete, onLoading, onError, isLoading }
     },
   });
 
-  async function onSubmit(data: z.infer<typeof FormSchema>) {
-    onLoading(true);
+  function getUsernameFromUrl(url: string): string | null {
     try {
-      const result = await analyzeGithubProfileAction(data);
-      if (result) {
-        onAnalysisComplete(result);
-      } else {
-        throw new Error('Analysis failed to produce a result.');
+      const urlObject = new URL(url);
+      if (urlObject.hostname !== 'github.com') {
+        return null;
       }
+      const pathParts = urlObject.pathname.split('/').filter(p => p.length > 0);
+      return pathParts.length > 0 ? pathParts[0] : null;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      return null;
+    }
+  }
+
+  async function handleSubmit(data: z.infer<typeof FormSchema>) {
+    onLoading(true);
+    const username = getUsernameFromUrl(data.githubProfileUrl);
+    
+    if (username) {
+      onSubmit(username);
+    } else {
+      const errorMessage = 'Could not extract a username. Please use a valid GitHub profile URL (e.g., https://github.com/username).';
       onError(errorMessage);
+      form.setError('githubProfileUrl', { type: 'manual', message: errorMessage });
       toast({
-        title: 'Error',
+        title: 'Invalid URL',
         description: errorMessage,
         variant: 'destructive',
       });
@@ -59,7 +68,7 @@ export function GithubForm({ onAnalysisComplete, onLoading, onError, isLoading }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="w-full space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <FormField
             control={form.control}
