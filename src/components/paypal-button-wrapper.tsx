@@ -1,15 +1,16 @@
-
 'use client';
 
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 
 interface PayPalButtonWrapperProps {
   clientId: string;
+  amount: string;
+  description: string;
   onSuccess: () => void;
   onError: (err: any) => void;
 }
 
-const PayPalButtonWrapper = ({ clientId, onSuccess, onError }: PayPalButtonWrapperProps) => {
+const PayPalButtonWrapper = ({ clientId, amount, description, onSuccess, onError }: PayPalButtonWrapperProps) => {
   const initialOptions = {
     clientId: clientId,
     currency: 'USD',
@@ -24,9 +25,9 @@ const PayPalButtonWrapper = ({ clientId, onSuccess, onError }: PayPalButtonWrapp
           return actions.order.create({
             purchase_units: [
               {
-                description: 'GitLook Report - Watermark-Free Download',
+                description: description,
                 amount: {
-                  value: '4.99',
+                  value: amount,
                   currency_code: 'USD',
                 },
               },

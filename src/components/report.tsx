@@ -73,15 +73,14 @@ export function Report({ analysis }: ReportProps) {
                     if (ctx) {
                         const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
                         ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
-                        ctx.textAlign = 'center';
+                        ctx.textAlign = 'right';
                         ctx.textBaseline = 'bottom';
                         
-                        // Add watermark text (blueprint)
-                        ctx.font = 'bold 32px Inter, sans-serif';
-                        ctx.fillText('Analyzed by GitLook', canvas.width / 2, canvas.height - 60);
+                        ctx.font = 'bold 22px Inter, sans-serif';
+                        ctx.fillText('Analyzed by GitLook', canvas.width - 20, canvas.height - 45);
                         
-                        ctx.font = '24px Inter, sans-serif';
-                        ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width / 2, canvas.height - 25);
+                        ctx.font = '16px Inter, sans-serif';
+                        ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width - 20, canvas.height - 20);
                     }
                 }
 
@@ -267,6 +266,8 @@ export function Report({ analysis }: ReportProps) {
                 </CardDescription>
                 <PayPalButtonWrapper
                     clientId={payPalClientId}
+                    amount="4.99"
+                    description="GitLook Report - Watermark-Free Download"
                     onSuccess={() => {
                         toast({ title: "Payment Successful!", description: "Your download is starting." });
                         handleDownload(false);

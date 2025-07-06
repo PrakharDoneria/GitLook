@@ -1,13 +1,16 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { GenerateMCQOutput } from '@/ai/flows/generate-mcq-flow';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { CheckCircle2, XCircle, Award, Download } from 'lucide-react';
+import { CheckCircle2, XCircle, Award, Download, DollarSign } from 'lucide-react';
 import { motion } from 'framer-motion';
 import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
+import PayPalButtonWrapper from './paypal-button-wrapper';
+
 
 type QuizResultsProps = {
   username: string;
@@ -17,6 +20,11 @@ type QuizResultsProps = {
 
 export function QuizResults({ username, questions, answers }: QuizResultsProps) {
   const reportCardRef = useRef<HTMLDivElement>(null);
+  const [showPayPal, setShowPayPal] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const { toast } = useToast();
+  const payPalClientId = "AVttBMoB-o6cNCXYbM7ryyBypgnGuObtRdTGRAQqN_Ckw14K1YKl15N4CK_SnHL62m5tfxAsEj_249pv";
+
   
   const correctAnswers = answers.filter(
     (answer, index) => answer === questions[index].correctAnswer
@@ -29,21 +37,50 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
   else if (score >= 50) scoreComment = "Solid performance! A little review will make you unstoppable.";
   else scoreComment = "Good effort! Keep learning and building.";
 
-  const handleDownload = () => {
+  const handleDownload = async (withWatermark: boolean) => {
     if (reportCardRef.current) {
-        const element = reportCardRef.current;
-        const backgroundColor = window.getComputedStyle(element).backgroundColor;
+        setIsDownloading(true);
+        toast({ title: "Preparing Download", description: "Your report card is being generated." });
 
-        html2canvas(element, {
-            backgroundColor: backgroundColor,
-            scale: 2,
-            useCORS: true,
-        }).then((canvas) => {
+        try {
+            const element = reportCardRef.current;
+            const backgroundColor = window.getComputedStyle(element).backgroundColor;
+
+            const canvas = await html2canvas(element, {
+                backgroundColor: backgroundColor,
+                scale: 2,
+                useCORS: true,
+            });
+
+            if (withWatermark) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                    const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
+                    ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    
+                    ctx.font = 'bold 22px Inter, sans-serif';
+                    ctx.fillText('Analyzed by GitLook', canvas.width - 20, canvas.height - 45);
+                    
+                    ctx.font = '16px Inter, sans-serif';
+                    ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width - 20, canvas.height - 20);
+                }
+            }
+
             const link = document.createElement('a');
-            link.download = `gitlook-quiz-report-${username}.png`;
+            const premiumSuffix = withWatermark ? '' : '-premium';
+            link.download = `gitlook-quiz-report-${username}${premiumSuffix}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
-        });
+            
+            toast({ title: "Download Started", description: "Your report card has been downloaded." });
+        } catch(error) {
+            console.error("Error during download:", error);
+            toast({ title: "Download Failed", description: "Something went wrong while generating the image.", variant: "destructive" });
+        } finally {
+            setIsDownloading(false);
+        }
     }
   };
 
@@ -100,11 +137,42 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
                 </Card>
             </motion.div>
 
-            <div className="flex justify-center">
-                <Button onClick={handleDownload} size="lg">
+            <div className="flex flex-col sm:flex-row flex-wrap justify-center items-start gap-4">
+                {showPayPal ? (
+                    <Card className="w-full max-w-sm p-4 text-center border-primary">
+                        <CardDescription className="mb-4">
+                            Complete your payment to download the report card without the watermark.
+                        </CardDescription>
+                        <PayPalButtonWrapper
+                            clientId={payPalClientId}
+                            amount="2.99"
+                            description="GitLook Quiz Report - Watermark-Free Download"
+                            onSuccess={() => {
+                                toast({ title: "Payment Successful!", description: "Your download is starting." });
+                                handleDownload(false);
+                                setShowPayPal(false);
+                            }}
+                            onError={(errorMsg) => {
+                                toast({ title: "Payment Error", description: errorMsg, variant: "destructive" });
+                                setShowPayPal(false);
+                            }}
+                        />
+                        <Button variant="link" size="sm" onClick={() => setShowPayPal(false)} className="mt-2">
+                            Cancel Payment
+                        </Button>
+                    </Card>
+                ) : (
+                <>
+                    <Button onClick={() => handleDownload(true)} size="lg" variant="outline" disabled={isDownloading}>
                     <Download className="mr-2 h-5 w-5" />
-                    Download Report Card
-                </Button>
+                    {isDownloading ? 'Downloading...' : 'Download Report Card (Free)'}
+                    </Button>
+                    <Button onClick={() => setShowPayPal(true)} size="lg" disabled={isDownloading}>
+                        <DollarSign className="mr-2 h-5 w-5" />
+                        Get Watermark-Free ($2.99)
+                    </Button>
+                </>
+                )}
             </div>
         </div>
     </main>
