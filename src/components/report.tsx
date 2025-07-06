@@ -4,13 +4,15 @@ import { useRef, useState, useEffect } from 'react';
 import type { AnalyzeGithubProfileOutput } from '@/ai/flows/analyze-github-profile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart, FileText, Lightbulb, Linkedin, Download, CheckCircle2, User as UserIcon, Link as LinkIcon, BrainCircuit, PencilRuler } from 'lucide-react';
+import { BarChart, FileText, Lightbulb, Linkedin, Download, CheckCircle2, User as UserIcon, Link as LinkIcon, BrainCircuit, PencilRuler, DollarSign } from 'lucide-react';
 import { RadialBarChart, RadialBar, PolarAngleAxis, Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import html2canvas from 'html2canvas';
 import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
+import PayPalButtonWrapper from './paypal-button-wrapper';
+import { useToast } from '@/hooks/use-toast';
 
 
 type ReportProps = {
@@ -22,6 +24,10 @@ export function Report({ analysis }: ReportProps) {
   const ratingData = [{ name: 'Rating', value: analysis.rating, fill: 'hsl(var(--chart-1))' }];
   
   const [chartData, setChartData] = useState<any[]>([]);
+  const [showPayPal, setShowPayPal] = useState(false);
+  const { toast } = useToast();
+  const payPalClientId = "AVttBMoB-o6cNCXYbM7ryyBypgnGuObtRdTGRAQqN_Ckw14K1YKl15N4CK_SnHL62m5tfxAsEj_249pv";
+
 
   useEffect(() => {
     // Generate random data on client side to avoid hydration mismatch
@@ -34,21 +40,29 @@ export function Report({ analysis }: ReportProps) {
     ]);
   }, []);
 
-  const handleDownload = () => {
+  const handleDownload = (withWatermark: boolean) => {
     if (reportRef.current) {
+      const elementToCapture = reportRef.current;
       const watermark = document.getElementById('brand-watermark');
-      if (watermark) watermark.style.display = 'block';
+      
+      if (watermark) {
+          watermark.style.display = withWatermark ? 'block' : 'none';
+      }
 
-      html2canvas(reportRef.current, {
-        backgroundColor: 'hsl(var(--background))',
+      const backgroundColor = window.getComputedStyle(elementToCapture).backgroundColor;
+
+      html2canvas(elementToCapture, {
+        backgroundColor: backgroundColor,
         scale: 2,
         useCORS: true,
       }).then((canvas) => {
         const link = document.createElement('a');
-        link.download = `gitlook-report-${analysis.username}.png`;
+        link.download = `gitlook-report-${analysis.username}${withWatermark ? '' : '-premium'}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        if (watermark) watermark.style.display = 'none';
+        if (watermark) {
+            watermark.style.display = 'none';
+        }
       });
     }
   };
@@ -211,11 +225,41 @@ export function Report({ analysis }: ReportProps) {
         </div>
       </div>
       
-      <div className="mt-8 flex flex-col sm:flex-row justify-center gap-4">
-        <Button onClick={handleDownload} size="lg" variant="outline">
-          <Download className="mr-2 h-5 w-5" />
-          Download Report
-        </Button>
+      <div className="mt-8 flex flex-col sm:flex-row flex-wrap justify-center items-start gap-4">
+        {showPayPal ? (
+            <Card className="w-full max-w-sm p-4 text-center border-primary">
+                <CardDescription className="mb-4">
+                    Complete your payment to download the report without the watermark.
+                </CardDescription>
+                <PayPalButtonWrapper
+                    clientId={payPalClientId}
+                    onSuccess={() => {
+                        toast({ title: "Payment Successful!", description: "Your download is starting." });
+                        handleDownload(false);
+                        setShowPayPal(false);
+                    }}
+                    onError={(errorMsg) => {
+                        toast({ title: "Payment Error", description: errorMsg, variant: "destructive" });
+                        setShowPayPal(false);
+                    }}
+                />
+                <Button variant="link" size="sm" onClick={() => setShowPayPal(false)} className="mt-2">
+                    Cancel Payment
+                </Button>
+            </Card>
+        ) : (
+          <>
+            <Button onClick={() => handleDownload(true)} size="lg" variant="outline">
+              <Download className="mr-2 h-5 w-5" />
+              Download Report (Free)
+            </Button>
+            <Button onClick={() => setShowPayPal(true)} size="lg">
+                <DollarSign className="mr-2 h-5 w-5" />
+                Get Watermark-Free ($4.99)
+            </Button>
+          </>
+        )}
+
         <Button onClick={handleShare} size="lg" className="bg-[#0077B5] hover:bg-[#00669c] text-white">
           <Linkedin className="mr-2 h-5 w-5" />
           Share on LinkedIn

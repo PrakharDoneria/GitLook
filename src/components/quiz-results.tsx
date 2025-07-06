@@ -31,8 +31,11 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
 
   const handleDownload = () => {
     if (reportCardRef.current) {
-        html2canvas(reportCardRef.current, {
-            backgroundColor: 'hsl(var(--background))',
+        const element = reportCardRef.current;
+        const backgroundColor = window.getComputedStyle(element).backgroundColor;
+
+        html2canvas(element, {
+            backgroundColor: backgroundColor,
             scale: 2,
             useCORS: true,
         }).then((canvas) => {
