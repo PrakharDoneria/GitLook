@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { getGithubProfile } from '@/services/github';
+import { getGithubProfile, getGithubRepos } from '@/services/github';
 
 const AnalyzeGithubProfileInputSchema = z.object({
   githubProfileUrl: z
@@ -32,6 +32,7 @@ const PromptOutputSchema = z.object({
     .string()
     .describe('A detailed report of the profile analysis, formatted as Markdown.'),
   suggestions: z.array(z.string()).describe('Suggestions for improvement.'),
+  aiUsageAnalysis: z.string().describe("A speculative analysis of the user's AI usage in their coding, based on their repositories. Formatted as Markdown."),
 });
 
 const AnalyzeGithubProfileOutputSchema = PromptOutputSchema.extend({
@@ -53,13 +54,14 @@ export async function analyzeGithubProfile(
 const PromptInputSchema = z.object({
   githubProfileUrl: z.string().url(),
   profileData: z.string().describe("JSON data fetched from the GitHub API for the user's profile."),
+  reposData: z.string().describe("JSON data for the user's 20 most recently pushed public repositories."),
 });
 
 const prompt = ai.definePrompt({
   name: 'analyzeGithubProfilePrompt',
   input: {schema: PromptInputSchema},
   output: {schema: PromptOutputSchema},
-  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile based on the provided data and URL. Provide a rating (0-100), a detailed report, and suggestions for improvement. Be frank and direct in your feedback. Format the detailed report using Markdown.
+  prompt: `You are a GitHub profile expert. You will analyze the given GitHub profile based on the provided data and URL. Provide a rating (0-100), a detailed report, suggestions for improvement, and an AI usage analysis. Be frank and direct in your feedback. Format all reports and analyses using Markdown.
 
 GitHub Profile URL: {{{githubProfileUrl}}}
 
@@ -68,11 +70,19 @@ GitHub Profile Data (JSON):
 {{{profileData}}}
 \`\`\`
 
+GitHub Repositories Data (JSON):
+\`\`\`json
+{{{reposData}}}
+\`\`\`
+
 Analyze the profile considering factors like the bio, name, location, public repositories count, followers, and following count. Use the provided JSON data as the primary source of truth. Your analysis should be comprehensive and provide actionable feedback.
+
+Based on the user's repository list (names, descriptions, languages), provide a brief analysis of their potential usage of AI in their coding workflow. Look for keywords like 'AI', 'ML', 'llm', 'chatbot', 'gemini', 'openai', 'genkit', etc. in repository names and descriptions. Consider repositories using Python or TypeScript. This should be a speculative analysis.
 
 Rating (0-100):
 Detailed Report:
-Suggestions:`,
+Suggestions:
+AI Usage Analysis:`,
 });
 
 const analyzeGithubProfileFlow = ai.defineFlow(
@@ -97,11 +107,15 @@ const analyzeGithubProfileFlow = ai.defineFlow(
       throw new Error('Invalid GitHub profile URL. Please provide a URL like https://github.com/username.');
     }
 
-    const profileData = await getGithubProfile(username);
+    const [profileData, reposData] = await Promise.all([
+      getGithubProfile(username),
+      getGithubRepos(username),
+    ]);
     
     const {output} = await prompt({
         githubProfileUrl: input.githubProfileUrl,
         profileData: JSON.stringify(profileData, null, 2),
+        reposData: JSON.stringify(reposData, null, 2),
     });
 
     if (!output) {

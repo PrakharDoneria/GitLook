@@ -4,12 +4,13 @@ import { useRef, useState, useEffect } from 'react';
 import type { AnalyzeGithubProfileOutput } from '@/ai/flows/analyze-github-profile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart, FileText, Lightbulb, Linkedin, Download, Star, CheckCircle2, User as UserIcon, Link as LinkIcon } from 'lucide-react';
-import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, RadialBarChart, RadialBar, PolarAngleAxis } from 'recharts';
+import { BarChart, FileText, Lightbulb, Linkedin, Download, CheckCircle2, User as UserIcon, Link as LinkIcon, BrainCircuit, PencilRuler } from 'lucide-react';
+import { RadialBarChart, RadialBar, PolarAngleAxis, Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import html2canvas from 'html2canvas';
 import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Link from 'next/link';
 
 
 type ReportProps = {
@@ -167,6 +168,23 @@ export function Report({ analysis }: ReportProps) {
             </motion.div>
 
             <motion.div custom={3} initial="hidden" animate="visible" variants={cardVariants}>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <BrainCircuit className="w-5 h-5" />
+                            AI Usage Analysis
+                        </CardTitle>
+                        <CardDescription>A speculative look at your AI adoption in coding.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ReactMarkdown className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-headings:text-primary prose-a:text-primary prose-strong:text-foreground">
+                            {analysis.aiUsageAnalysis}
+                        </ReactMarkdown>
+                    </CardContent>
+                </Card>
+            </motion.div>
+
+            <motion.div custom={4} initial="hidden" animate="visible" variants={cardVariants}>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -202,6 +220,12 @@ export function Report({ analysis }: ReportProps) {
           <Linkedin className="mr-2 h-5 w-5" />
           Share on LinkedIn
         </Button>
+        <Link href={`/${analysis.username}/test`} passHref>
+            <Button size="lg" className="bg-accent hover:bg-accent/90 w-full sm:w-auto">
+                <PencilRuler className="mr-2 h-5 w-5" />
+                Take Knowledge Test
+            </Button>
+        </Link>
       </div>
     </>
   );
