@@ -44,37 +44,47 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
 
         try {
             const element = reportCardRef.current;
-            const backgroundColor = window.getComputedStyle(element).backgroundColor;
-
             const canvas = await html2canvas(element, {
-                backgroundColor: backgroundColor,
                 scale: 2,
                 useCORS: true,
+                backgroundColor: null, // Capture with transparency
             });
-
-            if (withWatermark) {
-                const ctx = canvas.getContext('2d');
-                if (ctx) {
-                    // Use a reliable color that works on both light/dark backgrounds
-                    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-                    ctx.textAlign = 'right';
-                    ctx.textBaseline = 'bottom';
-                    
-                    ctx.font = 'bold 20px Inter, sans-serif';
-                    ctx.fillText('make your free github report on GitLook', canvas.width - 20, canvas.height - 45);
-                    
-                    ctx.font = '16px Inter, sans-serif';
-                    ctx.fillText('by ProTec Games', canvas.width - 20, canvas.height - 20);
-                }
-            }
-
+            
             const link = document.createElement('a');
             const premiumSuffix = withWatermark ? '' : '-premium';
             link.download = `gitlook-quiz-report-${username}${premiumSuffix}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
+
+            if (withWatermark) {
+                 const newCanvas = document.createElement('canvas');
+                 newCanvas.width = canvas.width;
+                 newCanvas.height = canvas.height;
+                 const ctx = newCanvas.getContext('2d');
+
+                 if (ctx) {
+                    ctx.drawImage(canvas, 0, 0);
+
+                    const isDarkMode = document.documentElement.classList.contains('dark');
+                    ctx.fillStyle = isDarkMode ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    
+                    ctx.font = `bold ${20 * 2}px sans-serif`;
+                    ctx.fillText('make your free github report on GitLook', newCanvas.width - 40, newCanvas.height - (45 * 2));
+                    
+                    ctx.font = `${16 * 2}px sans-serif`;
+                    ctx.fillText('by ProTec Games', newCanvas.width - 40, newCanvas.height - (20 * 2));
+
+                    link.href = newCanvas.toDataURL('image/png');
+                 } else {
+                    link.href = canvas.toDataURL('image/png');
+                 }
+            } else {
+                 link.href = canvas.toDataURL('image/png');
+            }
             
+            link.click();
             toast({ title: "Download Started", description: "Your report card has been downloaded." });
+
         } catch(error) {
             console.error("Error during download:", error);
             toast({ title: "Download Failed", description: "Something went wrong while generating the image.", variant: "destructive" });
