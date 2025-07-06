@@ -72,11 +72,16 @@ export function Report({ analysis }: ReportProps) {
                     const ctx = canvas.getContext('2d');
                     if (ctx) {
                         const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
-                        ctx.font = 'bold 32px Inter, sans-serif';
                         ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'bottom';
-                        ctx.fillText('Analyzed by GitLook', canvas.width / 2, canvas.height - 20);
+                        
+                        // Add watermark text (blueprint)
+                        ctx.font = 'bold 32px Inter, sans-serif';
+                        ctx.fillText('Analyzed by GitLook', canvas.width / 2, canvas.height - 60);
+                        
+                        ctx.font = '24px Inter, sans-serif';
+                        ctx.fillText('linkedin.com/in/prakhar-doneria', canvas.width / 2, canvas.height - 25);
                     }
                 }
 
