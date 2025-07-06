@@ -66,7 +66,7 @@ export function Report({ analysis }: ReportProps) {
                 const canvas = await html2canvas(elementToCapture, {
                     scale: 2,
                     useCORS: true,
-                    backgroundColor: null, // Capture with transparency to preserve rounded corners
+                    backgroundColor: null,
                 });
 
                 const link = document.createElement('a');
@@ -80,24 +80,27 @@ export function Report({ analysis }: ReportProps) {
                     const ctx = newCanvas.getContext('2d');
 
                     if (ctx) {
-                        // Draw the captured canvas onto the new canvas
                         ctx.drawImage(canvas, 0, 0);
 
-                        // Now, draw the watermark on top
                         const isDarkMode = document.documentElement.classList.contains('dark');
-                        ctx.fillStyle = isDarkMode ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)';
+                        ctx.fillStyle = isDarkMode ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)';
                         ctx.textAlign = 'right';
                         ctx.textBaseline = 'bottom';
+                        const scale = 2;
+
+                        const padding = 20 * scale;
+                        const lineSpacing = 8 * scale;
+                        const urlFontSize = 14 * scale;
+                        const mainTextFontSize = 16 * scale;
                         
-                        ctx.font = `bold ${20 * 2}px sans-serif`;
-                        ctx.fillText('make your free github report on GitLook', newCanvas.width - 40, newCanvas.height - (45 * 2));
+                        ctx.font = `normal ${urlFontSize}px sans-serif`;
+                        ctx.fillText('https://www.linkedin.com/company/79439971/', newCanvas.width - padding, newCanvas.height - padding);
                         
-                        ctx.font = `${16 * 2}px sans-serif`;
-                        ctx.fillText('by ProTec Games', newCanvas.width - 40, newCanvas.height - (20 * 2));
+                        ctx.font = `bold ${mainTextFontSize}px sans-serif`;
+                        ctx.fillText('Make Your Free GitHub Report on GitLook by ProTec Games', newCanvas.width - padding, newCanvas.height - padding - urlFontSize - lineSpacing);
 
                         link.href = newCanvas.toDataURL('image/png');
                     } else {
-                        // Fallback to original canvas if context fails
                         link.href = canvas.toDataURL('image/png');
                     }
                 } else {
