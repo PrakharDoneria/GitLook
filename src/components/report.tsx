@@ -20,11 +20,17 @@ type ReportProps = {
 };
 
 export function Report({ analysis }: ReportProps) {
-  const reportRef = useRef<HTMLDivElement>(null);
+  const profileCardRef = useRef<HTMLDivElement>(null);
+  const breakdownCardRef = useRef<HTMLDivElement>(null);
+  const detailedReportRef = useRef<HTMLDivElement>(null);
+  const aiUsageRef = useRef<HTMLDivElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+
   const ratingData = [{ name: 'Rating', value: analysis.rating, fill: 'hsl(var(--chart-1))' }];
   
   const [chartData, setChartData] = useState<any[]>([]);
   const [showPayPal, setShowPayPal] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
   const payPalClientId = "AVttBMoB-o6cNCXYbM7ryyBypgnGuObtRdTGRAQqN_Ckw14K1YKl15N4CK_SnHL62m5tfxAsEj_249pv";
 
@@ -40,30 +46,56 @@ export function Report({ analysis }: ReportProps) {
     ]);
   }, []);
 
-  const handleDownload = (withWatermark: boolean) => {
-    if (reportRef.current) {
-      const elementToCapture = reportRef.current;
-      const watermark = document.getElementById('brand-watermark');
-      
-      if (watermark) {
-          watermark.style.display = withWatermark ? 'block' : 'none';
-      }
+  const handleDownload = async (withWatermark: boolean) => {
+    const sections = [
+      { ref: profileCardRef, name: 'profile-summary' },
+      { ref: breakdownCardRef, name: 'profile-breakdown' },
+      { ref: detailedReportRef, name: 'detailed-report' },
+      { ref: aiUsageRef, name: 'ai-usage' },
+      { ref: suggestionsRef, name: 'suggestions' },
+    ];
+    
+    setIsDownloading(true);
+    toast({ title: "Starting Download", description: "Your report images will be downloaded one by one."});
 
-      const backgroundColor = window.getComputedStyle(elementToCapture).backgroundColor;
+    try {
+        for (const section of sections) {
+            if (section.ref.current) {
+                const elementToCapture = section.ref.current;
+                
+                const canvas = await html2canvas(elementToCapture, {
+                    scale: 2,
+                    useCORS: true,
+                });
 
-      html2canvas(elementToCapture, {
-        backgroundColor: backgroundColor,
-        scale: 2,
-        useCORS: true,
-      }).then((canvas) => {
-        const link = document.createElement('a');
-        link.download = `gitlook-report-${analysis.username}${withWatermark ? '' : '-premium'}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        if (watermark) {
-            watermark.style.display = 'none';
+                if (withWatermark) {
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
+                        ctx.font = 'bold 32px Inter, sans-serif';
+                        ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillText('Analyzed by GitLook', canvas.width / 2, canvas.height - 20);
+                    }
+                }
+
+                const link = document.createElement('a');
+                const premiumSuffix = withWatermark ? '' : '-premium';
+                link.download = `gitlook-report-${analysis.username}-${section.name}${premiumSuffix}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                // Small delay to prevent browsers from blocking multiple downloads
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
         }
-      });
+        toast({ title: "Download Complete", description: "All report sections have been downloaded."});
+    } catch(error) {
+        console.error("Error during download:", error);
+        toast({ title: "Download Failed", description: "Something went wrong while generating the report images.", variant: "destructive" });
+    } finally {
+        setIsDownloading(false);
     }
   };
 
@@ -89,9 +121,9 @@ export function Report({ analysis }: ReportProps) {
 
   return (
     <>
-      <div ref={reportRef} className="bg-card rounded-lg shadow-lg p-4 sm:p-6 border border-border/50">
+      <div className="bg-card rounded-lg shadow-lg p-4 sm:p-6 border border-border/50">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          <motion.div custom={0} initial="hidden" animate="visible" variants={cardVariants}>
+          <motion.div ref={profileCardRef} custom={0} initial="hidden" animate="visible" variants={cardVariants}>
             <Card className="h-full col-span-1 flex flex-col justify-between text-center bg-secondary/50">
               <CardHeader className="flex-col items-center">
                   <Avatar className="w-24 h-24 mb-4 border-4 border-primary/50">
@@ -99,10 +131,10 @@ export function Report({ analysis }: ReportProps) {
                     <AvatarFallback>{analysis.username.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <CardTitle className="text-2xl">{analysis.name || analysis.username}</CardTitle>
-                  <CardDescription className="flex items-center gap-2 text-foreground/80">
+                  <CardDescription className="flex items-center justify-center gap-2 text-foreground/80">
                     <UserIcon className="w-4 h-4" /> @{analysis.username}
                   </CardDescription>
-                  <a href={`https://github.com/${analysis.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary hover:underline">
+                  <a href={`https://github.com/${analysis.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 text-sm text-primary hover:underline">
                       <LinkIcon className="w-4 h-4"/> View on GitHub
                   </a>
               </CardHeader>
@@ -140,7 +172,7 @@ export function Report({ analysis }: ReportProps) {
               </CardContent>
             </Card>
           </motion.div>
-          <motion.div custom={1} initial="hidden" animate="visible" variants={cardVariants} className="lg:col-span-2">
+          <motion.div ref={breakdownCardRef} custom={1} initial="hidden" animate="visible" variants={cardVariants} className="lg:col-span-2">
             <Card className="h-full">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -164,7 +196,7 @@ export function Report({ analysis }: ReportProps) {
         </div>
         
         <div className="space-y-6">
-            <motion.div custom={2} initial="hidden" animate="visible" variants={cardVariants}>
+            <motion.div ref={detailedReportRef} custom={2} initial="hidden" animate="visible" variants={cardVariants}>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -181,7 +213,7 @@ export function Report({ analysis }: ReportProps) {
               </Card>
             </motion.div>
 
-            <motion.div custom={3} initial="hidden" animate="visible" variants={cardVariants}>
+            <motion.div ref={aiUsageRef} custom={3} initial="hidden" animate="visible" variants={cardVariants}>
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
@@ -198,7 +230,7 @@ export function Report({ analysis }: ReportProps) {
                 </Card>
             </motion.div>
 
-            <motion.div custom={4} initial="hidden" animate="visible" variants={cardVariants}>
+            <motion.div ref={suggestionsRef} custom={4} initial="hidden" animate="visible" variants={cardVariants}>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -219,9 +251,6 @@ export function Report({ analysis }: ReportProps) {
                 </CardContent>
               </Card>
             </motion.div>
-        </div>
-        <div id="brand-watermark" style={{display: 'none'}} className="pt-8 text-center text-primary font-bold text-lg opacity-75">
-          Analyzed by GitLook
         </div>
       </div>
       
@@ -249,11 +278,11 @@ export function Report({ analysis }: ReportProps) {
             </Card>
         ) : (
           <>
-            <Button onClick={() => handleDownload(true)} size="lg" variant="outline">
+            <Button onClick={() => handleDownload(true)} size="lg" variant="outline" disabled={isDownloading}>
               <Download className="mr-2 h-5 w-5" />
-              Download Report (Free)
+              {isDownloading ? 'Downloading...' : 'Download Report (Free)'}
             </Button>
-            <Button onClick={() => setShowPayPal(true)} size="lg">
+            <Button onClick={() => setShowPayPal(true)} size="lg" disabled={isDownloading}>
                 <DollarSign className="mr-2 h-5 w-5" />
                 Get Watermark-Free ($4.99)
             </Button>
