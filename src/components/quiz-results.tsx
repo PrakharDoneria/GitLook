@@ -46,6 +46,12 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
             const element = reportCardRef.current;
             const backgroundColor = window.getComputedStyle(element).backgroundColor;
 
+            // Find an element with the primary color to get its computed value
+            const tempPrimaryElement = document.querySelector('.text-primary');
+            const primaryColor = tempPrimaryElement ? getComputedStyle(tempPrimaryElement).color : 'rgb(46, 49, 146)'; // Fallback to dark blue
+            const watermarkColor = primaryColor.replace('rgb', 'rgba').replace(')', ', 0.5)');
+
+
             const canvas = await html2canvas(element, {
                 backgroundColor: backgroundColor,
                 scale: 2,
@@ -55,8 +61,7 @@ export function QuizResults({ username, questions, answers }: QuizResultsProps) 
             if (withWatermark) {
                 const ctx = canvas.getContext('2d');
                 if (ctx) {
-                    const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
-                    ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
+                    ctx.fillStyle = watermarkColor;
                     ctx.textAlign = 'right';
                     ctx.textBaseline = 'bottom';
                     

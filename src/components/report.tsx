@@ -59,20 +59,26 @@ export function Report({ analysis }: ReportProps) {
     toast({ title: "Starting Download", description: "Your report images will be downloaded one by one."});
 
     try {
+        // Find an element with the primary color to get its computed value
+        const tempPrimaryElement = document.querySelector('.text-primary');
+        const primaryColor = tempPrimaryElement ? getComputedStyle(tempPrimaryElement).color : 'rgb(46, 49, 146)'; // Fallback to dark blue
+        const watermarkColor = primaryColor.replace('rgb', 'rgba').replace(')', ', 0.5)');
+
         for (const section of sections) {
             if (section.ref.current) {
                 const elementToCapture = section.ref.current;
+                const backgroundColor = getComputedStyle(elementToCapture).backgroundColor;
                 
                 const canvas = await html2canvas(elementToCapture, {
                     scale: 2,
                     useCORS: true,
+                    backgroundColor: backgroundColor,
                 });
 
                 if (withWatermark) {
                     const ctx = canvas.getContext('2d');
                     if (ctx) {
-                        const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary');
-                        ctx.fillStyle = `hsla(${primaryHsl}, 0.5)`;
+                        ctx.fillStyle = watermarkColor;
                         ctx.textAlign = 'right';
                         ctx.textBaseline = 'bottom';
                         
