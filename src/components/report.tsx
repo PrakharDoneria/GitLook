@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
@@ -26,7 +27,26 @@ export function Report({ analysis }: ReportProps) {
   const aiUsageRef = useRef<HTMLDivElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
-  const ratingData = [{ name: 'Rating', value: analysis.rating, fill: 'hsl(var(--chart-1))' }];
+  const [chartColors, setChartColors] = useState({
+    chart1: 'hsl(221, 83%, 53%)',
+    muted: 'hsl(210, 40%, 96.1%)',
+  });
+
+  useEffect(() => {
+    // This effect runs on the client after mount to get computed CSS variables.
+    // This helps html2canvas render colors correctly by providing explicit HSL values.
+    const rootStyle = getComputedStyle(document.documentElement);
+    const chart1Value = rootStyle.getPropertyValue('--chart-1').trim();
+    const mutedValue = rootStyle.getPropertyValue('--muted').trim();
+    
+    setChartColors({
+      chart1: chart1Value ? `hsl(${chart1Value})` : chartColors.chart1,
+      muted: mutedValue ? `hsl(${mutedValue})` : chartColors.muted,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const ratingData = [{ name: 'Rating', value: analysis.rating, fill: chartColors.chart1 }];
   
   const [chartData, setChartData] = useState<any[]>([]);
   const [showPayPal, setShowPayPal] = useState(false);
@@ -58,6 +78,8 @@ export function Report({ analysis }: ReportProps) {
     setIsDownloading(true);
     toast({ title: "Starting Download", description: "Your report images will be downloaded one by one."});
 
+    const pageBackgroundColor = window.getComputedStyle(document.body).backgroundColor;
+
     try {
         for (const section of sections) {
             if (section.ref.current) {
@@ -66,7 +88,7 @@ export function Report({ analysis }: ReportProps) {
                 const canvas = await html2canvas(elementToCapture, {
                     scale: 2,
                     useCORS: true,
-                    backgroundColor: null,
+                    backgroundColor: pageBackgroundColor,
                 });
 
                 const link = document.createElement('a');
@@ -169,7 +191,7 @@ export function Report({ analysis }: ReportProps) {
                         endAngle={-270}
                     >
                         <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-                        <RadialBar background={{ fill: 'hsl(var(--muted))' }} dataKey="value" cornerRadius={10} />
+                        <RadialBar background={{ fill: chartColors.muted }} dataKey="value" cornerRadius={10} />
                         <text
                             x="50%"
                             y="50%"
@@ -208,7 +230,7 @@ export function Report({ analysis }: ReportProps) {
                     <XAxis type="number" hide domain={[0,100]}/>
                     <YAxis dataKey="name" type="category" width={100} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 14 }} />
                     <Tooltip cursor={{ fill: 'hsl(var(--secondary))' }} contentStyle={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                    <Bar dataKey="score" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} barSize={20} />
+                    <Bar dataKey="score" fill={chartColors.chart1} radius={[0, 4, 4, 0]} barSize={20} />
                   </RechartsBarChart>
                 </ResponsiveContainer>
               </CardContent>
